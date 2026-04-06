@@ -1,0 +1,127 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum LeadStatus {
+  NEW
+  QUALIFIED
+  IN_PROGRESS
+  CLOSED_WON
+  CLOSED_LOST
+}
+
+enum LeadPriority {
+  LOW
+  MEDIUM
+  HIGH
+  VIP
+}
+
+enum CompanySize {
+  SMALL
+  MID_MARKET
+  ENTERPRISE
+}
+
+enum WhatsAppVolumeBand {
+  UNDER_10K
+  FROM_10K_TO_50K
+  FROM_50K_TO_200K
+  ABOVE_200K
+}
+
+enum BuyingTimeline {
+  ASAP
+  THIS_QUARTER
+  THIS_YEAR
+  EXPLORING
+}
+
+model AdminUser {
+  id             String    @id @default(cuid())
+  email          String    @unique
+  hashedPassword String
+  name           String?
+  role           String    @default("ADMIN")
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  notes LeadNote[]
+}
+
+model AutomationInterest {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  label       String
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  leads AutomationInterestOnLead[]
+}
+
+model Lead {
+  id             String  @id @default(cuid())
+  boothSessionId String? @unique
+
+  fullName    String
+  email       String?
+  phone       String?
+  companyName String?
+  country     String?
+  industry    String?
+  companySize CompanySize?
+  role        String?
+
+  whatsAppVolume WhatsAppVolumeBand?
+  currentTools   String?
+  painPoints     String?
+
+  buyingTimeline  BuyingTimeline?
+  budgetRange     String?
+  isDecisionMaker Boolean?
+
+  status        LeadStatus   @default(NEW)
+  priority      LeadPriority @default(MEDIUM)
+  notesInternal String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  automationInterests AutomationInterestOnLead[]
+  notes               LeadNote[]
+
+  @@index([status, priority, createdAt])
+  @@index([status, buyingTimeline])
+}
+
+model AutomationInterestOnLead {
+  leadId               String
+  automationInterestId String
+  importance           Int?
+
+  lead               Lead               @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  automationInterest AutomationInterest @relation(fields: [automationInterestId], references: [id], onDelete: Cascade)
+
+  @@id([leadId, automationInterestId])
+}
+
+model LeadNote {
+  id          String   @id @default(cuid())
+  leadId      String
+  adminUserId String
+  content     String
+  createdAt   DateTime @default(now())
+
+  lead      Lead      @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  adminUser AdminUser @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+
+  @@index([leadId])
+  @@index([adminUserId])
+}
